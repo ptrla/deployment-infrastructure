@@ -1,0 +1,36 @@
+# Receives all web traffic of the server and gets the HTTPS certificates. A site joins by giving its web container the
+# `traefik` network and labels, see the README.
+name: traefik
+
+services:
+    traefik:
+        image: traefik:v3.8.2
+        restart: unless-stopped
+        command:
+            - '--providers.docker=true'
+            - '--providers.docker.exposedbydefault=false'
+            - '--entrypoints.web.address=:80'
+            - '--entrypoints.web.http.redirections.entrypoint.to=websecure'
+            - '--entrypoints.web.http.redirections.entrypoint.scheme=https'
+            - '--entrypoints.websecure.address=:443'
+            - '--certificatesresolvers.letsencrypt.acme.storage=/certificates/acme.json'
+            - '--certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web'
+        ports:
+            - '80:80'
+            - '443:443'
+        networks: [traefik]
+        volumes:
+            - 'certificates:/certificates'
+            - '/var/run/docker.sock:/var/run/docker.sock:ro'
+        logging:
+            driver: local
+            options:
+                max-size: 20m
+                max-file: '5'
+
+networks:
+    traefik:
+        name: traefik
+
+volumes:
+    certificates:
